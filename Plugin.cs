@@ -1,6 +1,7 @@
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
 using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
@@ -34,11 +35,25 @@ namespace AutoCorpseSearch
             || Origin == SearchOrigin.EquippedSweep;
     }
 
-    [BepInPlugin("com.maschine.AutoCorpseSearch", "maschine-AutoCorpseSearch", "2.2.0")]
-    public class Plugin : BaseUnityPlugin
+    // BepInEx 6 plugins are not MonoBehaviours, so something else has to run the queue's coroutine
+    public class SearchPump : MonoBehaviour
+    {
+        public SearchPump(IntPtr pointer) : base(pointer)
+        {
+        }
+
+        private void Start()
+        {
+            StartCoroutine(Plugin.Pump());
+        }
+    }
+
+    [BepInPlugin("com.maschine.AutoCorpseSearch", "maschine-AutoCorpseSearch", "3.0.0")]
+    [BepInDependency("com.sptushonka.core")]
+    public class Plugin : BasePlugin
     {
         public static Plugin Instance { get; private set; }
-        public static ManualLogSource Log;
+        public static new ManualLogSource Log;
 
         private static ConfigEntry<int> _tacticalVestOrder;
         private static ConfigEntry<int> _pocketsOrder;
@@ -62,10 +77,10 @@ namespace AutoCorpseSearch
         private static readonly Queue<SearchJob> _queue = new Queue<SearchJob>();
         private static SearchJob _current;
 
-        private void Awake()
+        public override void Load()
         {
             Instance = this;
-            Log = Logger;
+            Log = base.Log;
 
             const string orderSection = "Search Order";
             const string orderDesc = "Priority order (lower number = searched first)";
@@ -134,7 +149,7 @@ namespace AutoCorpseSearch
             new AcsInventoryScreenClosePatch().Enable();
             new AcsPlayerItemAddedPatch().Enable();
             new AcsGridWindowShowPatch().Enable();
-            StartCoroutine(Pump());
+            AddComponent<SearchPump>();
 
             Log.LogInfo("AutoCorpseSearch loaded.");
         }
@@ -158,16 +173,12 @@ namespace AutoCorpseSearch
         }
         internal static Slot GetSlotSafe(InventoryEquipment equipment, EquipmentSlot slotType)
         {
-            if (equipment == null) return null;
+            // Equipment with fewer slots has a shorter array. GetSlot would throw there, and on IL2CPP that
+            // arrives as an Il2CppException instead of an IndexOutOfRangeException.
+            var slots = equipment?._cachedSlots;
+            if (slots == null || (int)slotType >= slots.Length) return null;
 
-            try
-            {
-                return equipment.GetSlot(slotType);
-            }
-            catch (IndexOutOfRangeException)
-            {
-                return null;
-            }
+            return slots[(int)slotType];
         }
         public static bool NeedsSearch(IPlayerSearchController psc, SearchableItem item)
         {
@@ -186,7 +197,7 @@ namespace AutoCorpseSearch
             var equipment = (viewingController as Player.PlayerInventoryController)?.Inventory?.Equipment;
             if (equipment == null) return false;
             var owner = item?.Owner;
-            return owner != null && ReferenceEquals(owner.RootItem, equipment);
+            return owner != null && owner.RootItem == equipment;
         }
 
         internal static void EnqueueSingle(IPlayerSearchController psc, SearchableItem item, SearchOrigin origin)
@@ -253,7 +264,7 @@ namespace AutoCorpseSearch
                 _queue.Enqueue(job);
         }
 
-        private static IEnumerator Pump()
+        internal static IEnumerator Pump()
         {
             while (true)
             {
@@ -368,7 +379,8 @@ namespace AutoCorpseSearch
             var mainPlayer = Singleton<GameWorld>.Instance.MainPlayer;
             if (mainPlayer == null) return false;
 
-            return ReferenceEquals(job.Psc, mainPlayer.SearchController) && job.Psc.CanSearch;
+            // Equals compares the game objects. Two wrappers of the same one are not always the same reference.
+            return job.Psc.Equals(mainPlayer.SearchController) && job.Psc.CanSearch;
         }
     }
 }

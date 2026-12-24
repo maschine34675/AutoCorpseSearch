@@ -3,7 +3,7 @@ using EFT.InventoryLogic;
 using EFT.Settings.Game;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System.Reflection;
 
 namespace AutoCorpseSearch

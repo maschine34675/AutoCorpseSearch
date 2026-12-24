@@ -3,6 +3,13 @@ AutoCorpseSearch
 Takes the clicking out of searching. Corpses get searched slot by slot the moment you open them, and
 rigs and backpacks you pick up get searched when you put them on or open them.
 
+This version needs SPT 5.0. The game runs on IL2CPP there, so it does not load on SPT 4.x. 2.2.0 is the last
+version for SPT 4.1.
+
+Installation
+
+Extract maschine-AutoCorpseSearch.zip into your SPT folder.
+
 Features
 
 Auto-search on open — the moment you open a corpse's inventory, searching begins automatically on all
@@ -70,3 +77,13 @@ other search that is already running keeps going. Cancel that one too if you wan
 
 A corpse is always searched before your own gear. If you open a corpse while still carrying an
 unsearched rig, the corpse's containers go first and the catch-up on your own gear waits its turn.
+
+Building
+
+Needs the .NET 10 SDK and an SPT 5.0 install that has been started once, so that BepInEx has generated
+BepInEx\interop.
+
+  dotnet build -c Release -p:TarkovDir="<SPT folder with EscapeFromTarkov.exe>"
+
+Every build packs maschine-AutoCorpseSearch.zip next to the project file. Add -p:DeployToGame=true to also
+copy the mod into the SPT folder. Without TarkovDir, an "SPT 5" folder two levels up is used.

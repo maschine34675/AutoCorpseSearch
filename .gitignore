@@ -9,3 +9,6 @@ obj/
 
 # Transient build output
 build_output.txt
+
+# Zip packed by the build
+/maschine-AutoCorpseSearch.zip
