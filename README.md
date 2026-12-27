@@ -56,6 +56,13 @@ Picked-up Containers
   Only Own Containers — restrict "Search On Open" to containers you carry yourself; turn it off to also
                         auto-search containers you open on a corpse or on the ground
 
+SPT version
+
+Version 3.0.0 is for SPT 5.0 and does not run on older versions. For SPT 4.1 use version 2.2.0, for SPT 4.0
+version 1.1.0. Settings and the config file are the same as in 2.2.0.
+
+The source still builds for SPT 4.1 too; only the SPT 5.0 build is released.
+
 Notes
 
 Ctrl+click quick-move does not count as equipping — the game routes it differently from a real equip,

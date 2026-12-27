@@ -9,3 +9,5 @@ obj/
 
 # Transient build output
 build_output.txt
+
+dist/

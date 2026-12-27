@@ -9,6 +9,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+#if SPT50
+using BepInEx.Unity.IL2CPP;
+using BepInEx.Unity.IL2CPP.Utils;
+using Il2CppInterop.Runtime.InteropTypes;
+#endif
 
 namespace AutoCorpseSearch
 {
@@ -34,11 +39,20 @@ namespace AutoCorpseSearch
             || Origin == SearchOrigin.EquippedSweep;
     }
 
-    [BepInPlugin("com.maschine.AutoCorpseSearch", "maschine-AutoCorpseSearch", "2.2.0")]
+    [BepInPlugin("com.maschine.AutoCorpseSearch", "maschine-AutoCorpseSearch", "3.0.0")]
+#if SPT50
+    [BepInDependency("com.sptushonka.core", ">=5.0.0")]
+    public class Plugin : BasePlugin
+#else
     public class Plugin : BaseUnityPlugin
+#endif
     {
         public static Plugin Instance { get; private set; }
+#if SPT50
+        public static new ManualLogSource Log;
+#else
         public static ManualLogSource Log;
+#endif
 
         private static ConfigEntry<int> _tacticalVestOrder;
         private static ConfigEntry<int> _pocketsOrder;
@@ -62,10 +76,17 @@ namespace AutoCorpseSearch
         private static readonly Queue<SearchJob> _queue = new Queue<SearchJob>();
         private static SearchJob _current;
 
+#if SPT50
+        public override void Load()
+        {
+            Instance = this;
+            Log = base.Log;
+#else
         private void Awake()
         {
             Instance = this;
             Log = Logger;
+#endif
 
             const string orderSection = "Search Order";
             const string orderDesc = "Priority order (lower number = searched first)";
@@ -134,7 +155,11 @@ namespace AutoCorpseSearch
             new AcsInventoryScreenClosePatch().Enable();
             new AcsPlayerItemAddedPatch().Enable();
             new AcsGridWindowShowPatch().Enable();
+#if SPT50
+            AddComponent<PumpHost>().StartCoroutine(Pump());
+#else
             StartCoroutine(Pump());
+#endif
 
             Log.LogInfo("AutoCorpseSearch loaded.");
         }
@@ -164,7 +189,11 @@ namespace AutoCorpseSearch
             {
                 return equipment.GetSlot(slotType);
             }
+#if SPT50
+            catch (Exception)
+#else
             catch (IndexOutOfRangeException)
+#endif
             {
                 return null;
             }
@@ -186,7 +215,7 @@ namespace AutoCorpseSearch
             var equipment = (viewingController as Player.PlayerInventoryController)?.Inventory?.Equipment;
             if (equipment == null) return false;
             var owner = item?.Owner;
-            return owner != null && ReferenceEquals(owner.RootItem, equipment);
+            return owner != null && SameObject(owner.RootItem, equipment);
         }
 
         internal static void EnqueueSingle(IPlayerSearchController psc, SearchableItem item, SearchOrigin origin)
@@ -368,7 +397,15 @@ namespace AutoCorpseSearch
             var mainPlayer = Singleton<GameWorld>.Instance.MainPlayer;
             if (mainPlayer == null) return false;
 
-            return ReferenceEquals(job.Psc, mainPlayer.SearchController) && job.Psc.CanSearch;
+            return SameObject(job.Psc, mainPlayer.SearchController) && job.Psc.CanSearch;
+        }
+        private static bool SameObject(object a, object b)
+        {
+#if SPT50
+            return a as Il2CppObjectBase == b as Il2CppObjectBase;
+#else
+            return ReferenceEquals(a, b);
+#endif
         }
     }
 }
